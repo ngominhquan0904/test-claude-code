@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Otherpay - Authentication</title>
+    <style>
+        /* === CSS RESET & BASE STYLES === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #4A90E2;
+            --primary-hover: #357ABD;
+            --success-color: #5CB85C;
+            --error-color: #D9534F;
+            --warning-color: #F0AD4E;
+            --text-color: #333;
+            --text-light: #666;
+            --border-color: #DDD;
+            --background-color: #F5F5F5;
+            --card-background: #FFFFFF;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* === LAYOUT & CONTAINERS === */
+        .container {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .card {
+            background: var(--card-background);
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 32px;
+        }
+
+        .view {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* === TYPOGRAPHY === */
+        h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+            color: var(--text-color);
+        }
+
+        h2 {
+            font-size: 20px;
+            margin-bottom: 16px;
+            color: var(--text-color);
+        }
+
+        p {
+            margin-bottom: 16px;
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        /* === FORMS & INPUTS === */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        input, select {
+            width: 100%;
+            height: 44px;
+            padding: 0 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 16px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+        }
+
+        input.valid {
+            border-color: var(--success-color);
+        }
+
+        input.invalid {
+            border-color: var(--error-color);
+        }
+
+        .error-message {
+            color: var(--error-color);
+            font-size: 13px;
+            margin-top: 4px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        /* === PASSWORD STRENGTH METER === */
+        .password-strength {
+            margin-top: 8px;
+            display: none;
+        }
+
+        .password-strength.show {
+            display: block;
+        }
+
+        .strength-bar {
+            height: 4px;
+            background: var(--border-color);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        .strength-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s, background-color 0.3s;
+        }
+
+        .strength-fill.weak {
+            width: 33%;
+            background-color: var(--error-color);
+        }
+
+        .strength-fill.medium {
+            width: 66%;
+            background-color: var(--warning-color);
+        }
+
+        .strength-fill.strong {
+            width: 100%;
+            background-color: var(--success-color);
+        }
+
+        .strength-text {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        /* === BUTTONS === */
+        button {
+            width: 100%;
+            height: 44px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+        }
+
+        button:disabled {
+            background-color: var(--border-color);
+            cursor: not-allowed;
+        }
+
+        button.loading {
+            position: relative;
+            color: transparent;
+        }
+
+        button.loading::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            top: 50%;
+            left: 50%;
+            margin-left: -8px;
+            margin-top: -8px;
+            border: 2px solid white;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: rgba(74, 144, 226, 0.05);
+        }
+
+        /* === LINKS === */
+        .link {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .link:hover {
+            text-decoration: underline;
+        }
+
+        .link-group {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .link-separator {
+            margin: 0 8px;
+            color: var(--text-light);
+        }
+
+        /* === MESSAGES & ALERTS === */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 16px 20px;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: none;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+            max-width: 350px;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.show {
+            display: flex;
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--error-color);
+        }
+
+        .toast-message {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        /* === PROGRESS INDICATOR === */
+        .progress-steps {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .progress-step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+        }
+
+        .progress-step::before {
+            content: '';
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            right: -50%;
+            height: 2px;
+            background: var(--border-color);
+            z-index: 0;
+        }
+
+        .progress-step:last-child::before {
+            display: none;
+        }
+
+        .progress-circle {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--border-color);
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 500;
+            position: relative;
+            z-index: 1;
+        }
+
+        .progress-step.active .progress-circle {
+            background: var(--primary-color);
+        }
+
+        .progress-step.completed .progress-circle {
+            background: var(--success-color);
+        }
+
+        .progress-label {
+            font-size: 11px;
+            margin-top: 4px;
+            color: var(--text-light);
+        }
+
+        /* === DASHBOARD === */
+        .dashboard-header {
+            background: var(--primary-color);
+            color: white;
+            padding: 20px;
+            border-radius: 8px 8px 0 0;
+            margin: -32px -32px 24px -32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .dashboard-welcome {
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .dashboard-logout {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+            border: none;
+            color: white;
+            width: auto;
+            height: auto;
+        }
+
+        .dashboard-logout:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .dashboard-content {
+            text-align: center;
+        }
+
+        .dashboard-content header {
+            font-size: 20px;
+            color: var(--text-color);
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+
+        .dashboard-content h1 {
+            font-size: 32px;
+            color: var(--primary-color);
+        }
+
+        /* === WARNING MODAL === */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            max-width: 400px;
+            margin: 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 12px;
+        }
+
+        .modal-message {
+            margin-bottom: 20px;
+            color: var(--text-light);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+        }
+
+        /* === RESPONSIVE DESIGN === */
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+
+            .card {
+                padding: 24px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+
+            .toast {
+                right: 12px;
+                left: 12px;
+                max-width: none;
+            }
+
+            .dashboard-header {
+                flex-direction: column;
+                gap: 12px;
+                align-items: flex-start;
+            }
+
+            .dashboard-logout {
+                width: 100%;
+            }
+        }
+
+        /* === UTILITY CLASSES === */
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-2 {
+            margin-top: 16px;
+        }
+
+        .mb-1 {
+            margin-bottom: 8px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <!-- LOGIN VIEW -->
+            <div id="login-view" class="view">
+                <h1>Welcome Back</h1>
+                <p>Sign in to your Otherpay account</p>
+
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="login-username">Username</label>
+                        <input type="text" id="login-username" placeholder="Enter your username" required>
+                        <div class="error-message" id="login-username-error"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" placeholder="Enter your password" required>
+                        <div class="error-message" id="login-password-error"></div>
+                    </div>
+
+                    <button type="submit" id="login-btn">Sign In</button>
+                </form>
+
+                <div class="link-group">
+                    <a class="link" id="goto-register">Create Account</a>
+                    <span class="link-separator">•</span>
+                    <a class="link" id="goto-reset">Forgot Password?</a>
+                </div>
+            </div>
+
+            <!-- REGISTER VIEW -->
+            <div id="register-view" class="view">
+                <h1>Create Account</h1>
+                <p>Join Otherpay today</p>
+
+                <form id="register-form">
+                    <div class="form-group">
+                        <label for="register-username">Username</label>
+                        <input type="text" id="register-username" placeholder="Choose a username" required>
+                        <div class="error-message" id="register-username-error"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="register-password">Password</label>
+                        <input type="password" id="register-password" placeholder="Create a strong password" required>
+                        <div class="password-strength" id="password-strength">
+                            <div class="strength-bar">
+                                <div class="strength-fill" id="strength-fill"></div>
+                            </div>
+                            <div class="strength-text" id="strength-text"></div>
+                        </div>
+                        <div class="error-message" id="register-password-error"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="register-confirm">Confirm Password</label>
+                        <input type="password" id="register-confirm" placeholder="Re-enter your password" required>
+                        <div class="error-message" id="register-confirm-error"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="security-question">Security Question</label>
+                        <select id="security-question" required>
+                            <option value="">Choose a security question</option>
+                            <option value="What is your favorite color?">What is your favorite color?</option>
+                            <option value="What was the name of your first pet?">What was the name of your first pet?</option>
+                            <option value="What city were you born in?">What city were you born in?</option>
+                            <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+                            <option value="What was your childhood nickname?">What was your childhood nickname?</option>
+                        </select>
+                        <div class="error-message" id="security-question-error"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="security-answer">Security Answer</label>
+                        <input type="text" id="security-answer" placeholder="Enter your answer" required>
+                        <div class="error-message" id="security-answer-error"></div>
+                    </div>
+
+                    <button type="submit" id="register-btn">Create Account</button>
+                </form>
+
+                <div class="link-group">
+                    <a class="link" id="goto-login">Back to Login</a>
+                </div>
+            </div>
+
+            <!-- RESET PASSWORD VIEW -->
+            <div id="reset-view" class="view">
+                <h1>Reset Password</h1>
+                <p id="reset-subtitle">Enter your username to begin</p>
+
+                <div class="progress-steps" id="reset-progress">
+                    <div class="progress-step active">
+                        <div class="progress-circle">1</div>
+                        <div class="progress-label">Username</div>
+                    </div>
+                    <div class="progress-step">
+                        <div class="progress-circle">2</div>
+                        <div class="progress-label">Security</div>
+                    </div>
+                    <div class="progress-step">
+                        <div class="progress-circle">3</div>
+                        <div class="progress-label">New Password</div>
+                    </div>
+                </div>
+
+                <!-- Step 1: Username -->
+                <form id="reset-step1" class="reset-step">
+                    <div class="form-group">
+                        <label for="reset-username">Username</label>
+                        <input type="text" id="reset-username" placeholder="Enter your username" required>
+                        <div class="error-message" id="reset-username-error"></div>
+                    </div>
+                    <button type="submit" id="reset-step1-btn">Continue</button>
+                </form>
+
+                <!-- Step 2: Security Question -->
+                <form id="reset-step2" class="reset-step hidden">
+                    <div class="form-group">
+                        <label id="reset-question-label">Security Question</label>
+                        <input type="text" id="reset-answer" placeholder="Enter your answer" required>
+                        <div class="error-message" id="reset-answer-error"></div>
+                    </div>
+                    <p class="text-center" style="font-size: 12px; color: var(--text-light);">
+                        Attempts remaining: <span id="reset-attempts">3</span>
+                    </p>
+                    <button type="submit" id="reset-step2-btn">Verify Answer</button>
+                </form>
+
+                <!-- Step 3: New Password -->
+                <form id="reset-step3" class="reset-step hidden">
+                    <div class="form-group">
+                        <label for="reset-newpassword">New Password</label>
+                        <input type="password" id="reset-newpassword" placeholder="Enter new password" required>
+                        <div class="password-strength" id="reset-password-strength">
+                            <div class="strength-bar">
+                                <div class="strength-fill" id="reset-strength-fill"></div>
+                            </div>
+                            <div class="strength-text" id="reset-strength-text"></div>
+                        </div>
+                        <div class="error-message" id="reset-newpassword-error"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reset-confirmpassword">Confirm Password</label>
+                        <input type="password" id="reset-confirmpassword" placeholder="Re-enter new password" required>
+                        <div class="error-message" id="reset-confirmpassword-error"></div>
+                    </div>
+
+                    <button type="submit" id="reset-step3-btn">Reset Password</button>
+                </form>
+
+                <div class="link-group">
+                    <a class="link" id="goto-login-from-reset">Back to Login</a>
+                </div>
+            </div>
+
+            <!-- DASHBOARD VIEW -->
+            <div id="dashboard-view" class="view">
+                <div class="dashboard-header">
+                    <div class="dashboard-welcome">Welcome, <span id="username-display"></span>!</div>
+                    <button class="dashboard-logout" id="logout-btn">Logout</button>
+                </div>
+                <div class="dashboard-content">
+                    <header>Otherpay is creative</header>
+                    <h1>Hello</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <div class="toast-message" id="toast-message"></div>
+    </div>
+
+    <!-- Session Warning Modal -->
+    <div class="modal" id="session-warning-modal">
+        <div class="modal-content">
+            <div class="modal-title">Session Expiring Soon</div>
+            <div class="modal-message" id="session-warning-message">
+                Your session will expire in 5 minutes due to inactivity. Would you like to stay logged in?
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-secondary" id="modal-logout">Logout</button>
+                <button id="modal-stay">Stay Logged In</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === CONSTANTS & CONFIGURATION ===
+        const STORAGE_KEYS = {
+            USERS: 'otherpay_users',
+            SESSION: 'otherpay_session',
+            RESET_LOCKOUT: 'otherpay_reset_lockout'
+        };
+
+        const SESSION_TIMEOUT = 2 * 60 * 60 * 1000; // 2 hours
+        const INACTIVITY_TIMEOUT = 30 * 60 * 1000; // 30 minutes
+        const WARNING_THRESHOLD = 5 * 60 * 1000; // 5 minutes before expiry
+        const RESET_MAX_ATTEMPTS = 3;
+        const RESET_LOCKOUT_DURATION = 5 * 60 * 1000; // 5 minutes
+
+        // === APPLICATION STATE ===
+        const appState = {
+            currentView: 'login',
+            currentUser: null,
+            isAuthenticated: false,
+            resetUser: null,
+            resetAttempts: RESET_MAX_ATTEMPTS,
+            sessionCheckInterval: null,
+            warningShown: false
+        };
+
+        // === UTILITY FUNCTIONS ===
+
+        // Password hashing using Web Crypto API
+        async function hashString(str) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(str);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Generate UUID
+        function generateUUID() {
+            return crypto.randomUUID();
+        }
+
+        // Generate session token
+        function generateToken() {
+            return generateUUID() + '-' + Date.now();
+        }
+
+        // === LOCALSTORAGE MANAGEMENT ===
+
+        function getUsers() {
+            try {
+                const users = localStorage.getItem(STORAGE_KEYS.USERS);
+                return users ? JSON.parse(users) : [];
+            } catch (error) {
+                console.error('Error reading users:', error);
+                return [];
+            }
+        }
+
+        function saveUsers(users) {
+            try {
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+                return true;
+            } catch (error) {
+                console.error('Error saving users:', error);
+                showToast('Storage error. Please check your browser settings.', 'error');
+                return false;
+            }
+        }
+
+        function findUser(username) {
+            const users = getUsers();
+            return users.find(u => u.username.toLowerCase() === username.toLowerCase());
+        }
+
+        function addUser(userData) {
+            const users = getUsers();
+            users.push(userData);
+            return saveUsers(users);
+        }
+
+        function updateUser(username, updates) {
+            const users = getUsers();
+            const index = users.findIndex(u => u.username.toLowerCase() === username.toLowerCase());
+            if (index !== -1) {
+                users[index] = { ...users[index], ...updates };
+                return saveUsers(users);
+            }
+            return false;
+        }
+
+        // === SESSION MANAGEMENT ===
+
+        function createSession(user) {
+            const session = {
+                userId: user.id,
+                username: user.username,
+                token: generateToken(),
+                expiresAt: new Date(Date.now() + SESSION_TIMEOUT).toISOString(),
+                lastActivity: new Date().toISOString()
+            };
+            try {
+                localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(session));
+                appState.currentUser = user.username;
+                appState.isAuthenticated = true;
+                startSessionMonitoring();
+                return true;
+            } catch (error) {
+                console.error('Error creating session:', error);
+                return false;
+            }
+        }
+
+        function getSession() {
+            try {
+                const session = localStorage.getItem(STORAGE_KEYS.SESSION);
+                return session ? JSON.parse(session) : null;
+            } catch (error) {
+                console.error('Error reading session:', error);
+                return null;
+            }
+        }
+
+        function isSessionValid(session) {
+            if (!session) return false;
+
+            const now = Date.now();
+            const expiresAt = new Date(session.expiresAt).getTime();
+            const lastActivity = new Date(session.lastActivity).getTime();
+
+            return now < expiresAt && (now - lastActivity) < INACTIVITY_TIMEOUT;
+        }
+
+        function updateLastActivity() {
+            const session = getSession();
+            if (session) {
+                session.lastActivity = new Date().toISOString();
+                try {
+                    localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(session));
+                } catch (error) {
+                    console.error('Error updating activity:', error);
+                }
+            }
+        }
+
+        function clearSession() {
+            try {
+                localStorage.removeItem(STORAGE_KEYS.SESSION);
+                appState.currentUser = null;
+                appState.isAuthenticated = false;
+                appState.warningShown = false;
+                stopSessionMonitoring();
+            } catch (error) {
+                console.error('Error clearing session:', error);
+            }
+        }
+
+        function startSessionMonitoring() {
+            if (appState.sessionCheckInterval) {
+                clearInterval(appState.sessionCheckInterval);
+            }
+
+            // Check every 60 seconds
+            appState.sessionCheckInterval = setInterval(() => {
+                const session = getSession();
+                if (!isSessionValid(session)) {
+                    logout();
+                } else {
+                    checkSessionWarning(session);
+                }
+            }, 60000);
+        }
+
+        function stopSessionMonitoring() {
+            if (appState.sessionCheckInterval) {
+                clearInterval(appState.sessionCheckInterval);
+                appState.sessionCheckInterval = null;
+            }
+        }
+
+        function checkSessionWarning(session) {
+            if (appState.warningShown) return;
+
+            const now = Date.now();
+            const lastActivity = new Date(session.lastActivity).getTime();
+            const timeSinceActivity = now - lastActivity;
+
+            if (timeSinceActivity >= (INACTIVITY_TIMEOUT - WARNING_THRESHOLD)) {
+                appState.warningShown = true;
+                showSessionWarning();
+            }
+        }
+
+        function showSessionWarning() {
+            const modal = document.getElementById('session-warning-modal');
+            modal.classList.add('show');
+        }
+
+        function hideSessionWarning() {
+            const modal = document.getElementById('session-warning-modal');
+            modal.classList.remove('show');
+            appState.warningShown = false;
+        }
+
+        // === VALIDATION FUNCTIONS ===
+
+        function validateUsername(username) {
+            if (!username || username.trim() === '') {
+                return { valid: false, message: 'Username is required' };
+            }
+            if (username.length < 3 || username.length > 20) {
+                return { valid: false, message: 'Username must be 3-20 characters' };
+            }
+            if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+                return { valid: false, message: 'Username can only contain letters, numbers, and underscores' };
+            }
+            return { valid: true };
+        }
+
+        function validatePassword(password) {
+            if (!password || password.trim() === '') {
+                return { valid: false, message: 'Password is required' };
+            }
+            if (password.length < 8) {
+                return { valid: false, message: 'Password must be at least 8 characters' };
+            }
+            if (!/[A-Z]/.test(password)) {
+                return { valid: false, message: 'Password must contain an uppercase letter' };
+            }
+            if (!/[a-z]/.test(password)) {
+                return { valid: false, message: 'Password must contain a lowercase letter' };
+            }
+            if (!/[0-9]/.test(password)) {
+                return { valid: false, message: 'Password must contain a number' };
+            }
+            if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+                return { valid: false, message: 'Password must contain a special character' };
+            }
+            return { valid: true };
+        }
+
+        function getPasswordStrength(password) {
+            let strength = 0;
+            if (password.length >= 8) strength++;
+            if (password.length >= 12) strength++;
+            if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
+            if (/[0-9]/.test(password)) strength++;
+            if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) strength++;
+
+            if (strength <= 2) return { level: 'weak', text: 'Weak password' };
+            if (strength <= 3) return { level: 'medium', text: 'Medium password' };
+            return { level: 'strong', text: 'Strong password' };
+        }
+
+        function updatePasswordStrength(input, strengthFill, strengthText, strengthContainer) {
+            const password = input.value;
+            if (password.length === 0) {
+                strengthContainer.classList.remove('show');
+                return;
+            }
+
+            strengthContainer.classList.add('show');
+            const strength = getPasswordStrength(password);
+
+            strengthFill.className = 'strength-fill ' + strength.level;
+            strengthText.textContent = strength.text;
+        }
+
+        // === UI FUNCTIONS ===
+
+        function showView(viewName) {
+            document.querySelectorAll('.view').forEach(view => {
+                view.classList.remove('active');
+            });
+            document.getElementById(viewName + '-view').classList.add('active');
+            appState.currentView = viewName;
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+
+            toastMessage.textContent = message;
+            toast.className = 'toast show ' + type;
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function showError(elementId, message) {
+            const errorEl = document.getElementById(elementId);
+            if (errorEl) {
+                errorEl.textContent = message;
+                errorEl.classList.add('show');
+            }
+        }
+
+        function hideError(elementId) {
+            const errorEl = document.getElementById(elementId);
+            if (errorEl) {
+                errorEl.classList.remove('show');
+            }
+        }
+
+        function clearAllErrors() {
+            document.querySelectorAll('.error-message').forEach(el => {
+                el.classList.remove('show');
+            });
+        }
+
+        function setLoading(button, loading) {
+            if (loading) {
+                button.disabled = true;
+                button.classList.add('loading');
+            } else {
+                button.disabled = false;
+                button.classList.remove('loading');
+            }
+        }
+
+        // === AUTHENTICATION FUNCTIONS ===
+
+        async function login(username, password) {
+            clearAllErrors();
+
+            const userValidation = validateUsername(username);
+            if (!userValidation.valid) {
+                showError('login-username-error', userValidation.message);
+                return false;
+            }
+
+            const user = findUser(username);
+            if (!user) {
+                showError('login-password-error', 'Invalid username or password');
+                return false;
+            }
+
+            const passwordHash = await hashString(password);
+            if (passwordHash !== user.passwordHash) {
+                showError('login-password-error', 'Invalid username or password');
+                return false;
+            }
+
+            if (createSession(user)) {
+                showToast('Welcome back, ' + user.username + '!', 'success');
+                showDashboard();
+                return true;
+            }
+
+            return false;
+        }
+
+        async function register(username, password, confirmPassword, securityQuestion, securityAnswer) {
+            clearAllErrors();
+            let hasError = false;
+
+            // Validate username
+            const userValidation = validateUsername(username);
+            if (!userValidation.valid) {
+                showError('register-username-error', userValidation.message);
+                hasError = true;
+            } else if (findUser(username)) {
+                showError('register-username-error', 'Username already exists');
+                hasError = true;
+            }
+
+            // Validate password
+            const passValidation = validatePassword(password);
+            if (!passValidation.valid) {
+                showError('register-password-error', passValidation.message);
+                hasError = true;
+            }
+
+            // Validate confirm password
+            if (password !== confirmPassword) {
+                showError('register-confirm-error', 'Passwords do not match');
+                hasError = true;
+            }
+
+            // Validate security question
+            if (!securityQuestion) {
+                showError('security-question-error', 'Please select a security question');
+                hasError = true;
+            }
+
+            // Validate security answer
+            if (!securityAnswer || securityAnswer.trim().length < 3) {
+                showError('security-answer-error', 'Security answer must be at least 3 characters');
+                hasError = true;
+            }
+
+            if (hasError) return false;
+
+            // Create user
+            const passwordHash = await hashString(password);
+            const answerHash = await hashString(securityAnswer.toLowerCase().trim());
+
+            const newUser = {
+                id: generateUUID(),
+                username: username,
+                passwordHash: passwordHash,
+                createdAt: new Date().toISOString(),
+                securityQuestion: securityQuestion,
+                securityAnswer: answerHash
+            };
+
+            if (addUser(newUser)) {
+                showToast('Account created successfully!', 'success');
+                setTimeout(() => showView('login'), 1500);
+                return true;
+            }
+
+            return false;
+        }
+
+        function logout() {
+            clearSession();
+            hideSessionWarning();
+            showToast('You have been logged out', 'success');
+            showView('login');
+        }
+
+        function showDashboard() {
+            const session = getSession();
+            if (session) {
+                document.getElementById('username-display').textContent = session.username;
+                showView('dashboard');
+            }
+        }
+
+        // === RESET PASSWORD FUNCTIONS ===
+
+        function checkResetLockout() {
+            try {
+                const lockout = localStorage.getItem(STORAGE_KEYS.RESET_LOCKOUT);
+                if (lockout) {
+                    const lockoutData = JSON.parse(lockout);
+                    const now = Date.now();
+                    if (now < lockoutData.until) {
+                        const remainingMs = lockoutData.until - now;
+                        const remainingMin = Math.ceil(remainingMs / 60000);
+                        return { locked: true, minutes: remainingMin };
+                    } else {
+                        localStorage.removeItem(STORAGE_KEYS.RESET_LOCKOUT);
+                    }
+                }
+            } catch (error) {
+                console.error('Error checking lockout:', error);
+            }
+            return { locked: false };
+        }
+
+        function setResetLockout() {
+            try {
+                const lockoutData = {
+                    until: Date.now() + RESET_LOCKOUT_DURATION
+                };
+                localStorage.setItem(STORAGE_KEYS.RESET_LOCKOUT, JSON.stringify(lockoutData));
+            } catch (error) {
+                console.error('Error setting lockout:', error);
+            }
+        }
+
+        function resetStep1(username) {
+            clearAllErrors();
+
+            const lockout = checkResetLockout();
+            if (lockout.locked) {
+                showError('reset-username-error', `Too many attempts. Please try again in ${lockout.minutes} minute(s)`);
+                return false;
+            }
+
+            const userValidation = validateUsername(username);
+            if (!userValidation.valid) {
+                showError('reset-username-error', userValidation.message);
+                return false;
+            }
+
+            const user = findUser(username);
+            if (!user) {
+                showError('reset-username-error', 'Username not found');
+                return false;
+            }
+
+            appState.resetUser = user;
+            appState.resetAttempts = RESET_MAX_ATTEMPTS;
+
+            // Show step 2
+            document.getElementById('reset-step1').classList.add('hidden');
+            document.getElementById('reset-step2').classList.remove('hidden');
+            document.getElementById('reset-question-label').textContent = user.securityQuestion;
+            document.getElementById('reset-subtitle').textContent = 'Answer your security question';
+
+            // Update progress
+            document.querySelectorAll('#reset-progress .progress-step')[0].classList.add('completed');
+            document.querySelectorAll('#reset-progress .progress-step')[0].classList.remove('active');
+            document.querySelectorAll('#reset-progress .progress-step')[1].classList.add('active');
+
+            return true;
+        }
+
+        async function resetStep2(answer) {
+            clearAllErrors();
+
+            if (!answer || answer.trim().length < 3) {
+                showError('reset-answer-error', 'Please provide your security answer');
+                return false;
+            }
+
+            const answerHash = await hashString(answer.toLowerCase().trim());
+
+            if (answerHash !== appState.resetUser.securityAnswer) {
+                appState.resetAttempts--;
+                document.getElementById('reset-attempts').textContent = appState.resetAttempts;
+
+                if (appState.resetAttempts <= 0) {
+                    setResetLockout();
+                    showError('reset-answer-error', 'Too many incorrect attempts. Please try again later.');
+                    setTimeout(() => {
+                        resetPasswordFlow();
+                        showView('login');
+                    }, 3000);
+                    return false;
+                }
+
+                showError('reset-answer-error', 'Incorrect answer. Please try again.');
+                return false;
+            }
+
+            // Show step 3
+            document.getElementById('reset-step2').classList.add('hidden');
+            document.getElementById('reset-step3').classList.remove('hidden');
+            document.getElementById('reset-subtitle').textContent = 'Create a new password';
+
+            // Update progress
+            document.querySelectorAll('#reset-progress .progress-step')[1].classList.add('completed');
+            document.querySelectorAll('#reset-progress .progress-step')[1].classList.remove('active');
+            document.querySelectorAll('#reset-progress .progress-step')[2].classList.add('active');
+
+            return true;
+        }
+
+        async function resetStep3(newPassword, confirmPassword) {
+            clearAllErrors();
+            let hasError = false;
+
+            const passValidation = validatePassword(newPassword);
+            if (!passValidation.valid) {
+                showError('reset-newpassword-error', passValidation.message);
+                hasError = true;
+            }
+
+            if (newPassword !== confirmPassword) {
+                showError('reset-confirmpassword-error', 'Passwords do not match');
+                hasError = true;
+            }
+
+            if (hasError) return false;
+
+            const passwordHash = await hashString(newPassword);
+            if (updateUser(appState.resetUser.username, { passwordHash })) {
+                showToast('Password reset successful!', 'success');
+                resetPasswordFlow();
+                setTimeout(() => showView('login'), 1500);
+                return true;
+            }
+
+            return false;
+        }
+
+        function resetPasswordFlow() {
+            appState.resetUser = null;
+            appState.resetAttempts = RESET_MAX_ATTEMPTS;
+            document.getElementById('reset-step1').classList.remove('hidden');
+            document.getElementById('reset-step2').classList.add('hidden');
+            document.getElementById('reset-step3').classList.add('hidden');
+            document.getElementById('reset-subtitle').textContent = 'Enter your username to begin';
+            document.getElementById('reset-attempts').textContent = RESET_MAX_ATTEMPTS;
+
+            // Reset progress
+            const steps = document.querySelectorAll('#reset-progress .progress-step');
+            steps.forEach((step, index) => {
+                step.classList.remove('active', 'completed');
+                if (index === 0) step.classList.add('active');
+            });
+
+            // Clear forms
+            document.getElementById('reset-step1').reset();
+            document.getElementById('reset-step2').reset();
+            document.getElementById('reset-step3').reset();
+            clearAllErrors();
+        }
+
+        // === EVENT LISTENERS ===
+
+        // Login form
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const button = document.getElementById('login-btn');
+            setLoading(button, true);
+
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+
+            await login(username, password);
+            setLoading(button, false);
+        });
+
+        // Register form
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const button = document.getElementById('register-btn');
+            setLoading(button, true);
+
+            const username = document.getElementById('register-username').value;
+            const password = document.getElementById('register-password').value;
+            const confirm = document.getElementById('register-confirm').value;
+            const question = document.getElementById('security-question').value;
+            const answer = document.getElementById('security-answer').value;
+
+            await register(username, password, confirm, question, answer);
+            setLoading(button, false);
+        });
+
+        // Password strength meter for registration
+        document.getElementById('register-password').addEventListener('input', (e) => {
+            updatePasswordStrength(
+                e.target,
+                document.getElementById('strength-fill'),
+                document.getElementById('strength-text'),
+                document.getElementById('password-strength')
+            );
+        });
+
+        // Password strength meter for reset
+        document.getElementById('reset-newpassword').addEventListener('input', (e) => {
+            updatePasswordStrength(
+                e.target,
+                document.getElementById('reset-strength-fill'),
+                document.getElementById('reset-strength-text'),
+                document.getElementById('reset-password-strength')
+            );
+        });
+
+        // Reset password steps
+        document.getElementById('reset-step1').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const button = document.getElementById('reset-step1-btn');
+            setLoading(button, true);
+
+            const username = document.getElementById('reset-username').value;
+            resetStep1(username);
+
+            setLoading(button, false);
+        });
+
+        document.getElementById('reset-step2').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const button = document.getElementById('reset-step2-btn');
+            setLoading(button, true);
+
+            const answer = document.getElementById('reset-answer').value;
+            await resetStep2(answer);
+
+            setLoading(button, false);
+        });
+
+        document.getElementById('reset-step3').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const button = document.getElementById('reset-step3-btn');
+            setLoading(button, true);
+
+            const newPassword = document.getElementById('reset-newpassword').value;
+            const confirmPassword = document.getElementById('reset-confirmpassword').value;
+            await resetStep3(newPassword, confirmPassword);
+
+            setLoading(button, false);
+        });
+
+        // Navigation links
+        document.getElementById('goto-register').addEventListener('click', () => {
+            showView('register');
+            clearAllErrors();
+            document.getElementById('register-form').reset();
+        });
+
+        document.getElementById('goto-login').addEventListener('click', () => {
+            showView('login');
+            clearAllErrors();
+            document.getElementById('login-form').reset();
+        });
+
+        document.getElementById('goto-reset').addEventListener('click', () => {
+            resetPasswordFlow();
+            showView('reset');
+        });
+
+        document.getElementById('goto-login-from-reset').addEventListener('click', () => {
+            resetPasswordFlow();
+            showView('login');
+        });
+
+        // Logout
+        document.getElementById('logout-btn').addEventListener('click', logout);
+
+        // Session warning modal
+        document.getElementById('modal-stay').addEventListener('click', () => {
+            updateLastActivity();
+            hideSessionWarning();
+        });
+
+        document.getElementById('modal-logout').addEventListener('click', () => {
+            hideSessionWarning();
+            logout();
+        });
+
+        // Track user activity to extend session
+        ['mousedown', 'keydown', 'scroll', 'touchstart'].forEach(event => {
+            document.addEventListener(event, () => {
+                if (appState.isAuthenticated) {
+                    updateLastActivity();
+                }
+            }, { passive: true });
+        });
+
+        // Handle storage events (sync across tabs)
+        window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_KEYS.SESSION) {
+                if (!e.newValue && appState.isAuthenticated) {
+                    // Session was cleared in another tab
+                    logout();
+                }
+            }
+        });
+
+        // === INITIALIZATION ===
+
+        function initializeApp() {
+            // Check if localStorage is available
+            try {
+                localStorage.setItem('test', 'test');
+                localStorage.removeItem('test');
+            } catch (error) {
+                document.body.innerHTML = `
+                    <div class="container">
+                        <div class="card">
+                            <h1>Storage Not Available</h1>
+                            <p>This application requires localStorage to function. Please enable it in your browser settings.</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // Check for existing session
+            const session = getSession();
+            if (session && isSessionValid(session)) {
+                appState.isAuthenticated = true;
+                appState.currentUser = session.username;
+                showDashboard();
+                startSessionMonitoring();
+            } else {
+                clearSession();
+                showView('login');
+            }
+
+            // Initialize users array if empty
+            if (getUsers().length === 0) {
+                saveUsers([]);
+            }
+        }
+
+        // Start the app
+        initializeApp();
+    </script>
+</body>
+</html>
